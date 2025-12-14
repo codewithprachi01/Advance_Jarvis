@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Scientific Calculator (Web)</title>
+    <style>
+        /* CSS for the Calculator Layout and Styling */
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #222;
+            margin: 0;
+            font-family: Arial, sans-serif;
+        }
+        .calculator {
+            background-color: #333333;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            width: 500px; /* Adjusted width */
+        }
+        .display {
+            width: 100%;
+            height: 60px;
+            background-color: #f0f0f0;
+            border: 5px solid #555;
+            margin-bottom: 15px;
+            text-align: right;
+            font-size: 30px;
+            padding: 10px;
+            box-sizing: border-box;
+            border-radius: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr); /* 7 columns for the advanced layout */
+            gap: 8px;
+        }
+        button {
+            padding: 15px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            color: white;
+            min-width: 50px;
+        }
+        
+        /* Color Classes matching your desktop theme */
+        .btn-number { background-color: #AAAAAA; color: black; }
+        .btn-operator { background-color: #007bff; }
+        .btn-clear { background-color: #dc3545; }
+        .btn-memory { background-color: #FF8C00; }
+        .btn-equal { background-color: #28a745; grid-column: span 1; }
+        .btn-zero { grid-column: span 2; }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <input type="text" id="display" class="display" value="" readonly>
+        <div class="buttons">
+            <button class="btn-memory" onclick="memory('MC')">MC</button>
+            <button class="btn-memory" onclick="memory('MR')">MR</button>
+            <button class="btn-memory" onclick="memory('M+')">M+</button>
+            <button class="btn-memory" onclick="memory('M-')">M-</button>
+            <button class="btn-operator" onclick="append('π')">π</button>
+            <button class="btn-operator" onclick="append('e')">e</button>
+            <button class="btn-operator" onclick="toggleSign()">±</button>
+
+            <button class="btn-clear" onclick="clearAll()">AC</button>
+            <button class="btn-clear" onclick="clearEntry()">C</button>
+            <button class="btn-operator" onclick="unaryFunc('math.sqrt(')">√</button>
+            <button class="btn-operator" onclick="unaryDegFunc('asin')">asin</button>
+            <button class="btn-operator" onclick="unaryDegFunc('acos')">acos</button>
+            <button class="btn-operator" onclick="unaryDegFunc('atan')">atan</button>
+            <button class="btn-operator" onclick="append('/')">/</button>
+
+            <button class="btn-operator" onclick="unaryRadFunc('sin')">sin</button>
+            <button class="btn-operator" onclick="unaryRadFunc('cos')">cos</button>
+            <button class="btn-operator" onclick="unaryRadFunc('tan')">tan</button>
+            <button class="btn-number" onclick="append('7')">7</button>
+            <button class="btn-number" onclick="append('8')">8</button>
+            <button class="btn-number" onclick="append('9')">9</button>
+            <button class="btn-operator" onclick="append('*')">*</button>
+
+            <button class="btn-operator" onclick="unaryFunc('math.sinh(')">sinh</button>
+            <button class="btn-operator" onclick="unaryFunc('math.cosh(')">cosh</button>
+            <button class="btn-operator" onclick="unaryFunc('math.tanh(')">tanh</button>
+            <button class="btn-number" onclick="append('4')">4</button>
+            <button class="btn-number" onclick="append('5')">5</button>
+            <button class="btn-number" onclick="append('6')">6</button>
+            <button class="btn-operator" onclick="append('-')">-</button>
+
+            <button class="btn-operator" onclick="unaryFunc('math.log(')">ln</button>
+            <button class="btn-operator" onclick="unaryFunc('math.log10(')">log</button>
+            <button class="btn-operator" onclick="append('math.log(')">log(b,x)</button>
+            <button class="btn-number" onclick="append('1')">1</button>
+            <button class="btn-number" onclick="append('2')">2</button>
+            <button class="btn-number" onclick="append('3')">3</button>
+            <button class="btn-operator" onclick="append('+')">+</button>
+
+            <button class="btn-operator" onclick="append(' choose ')">nCr</button>
+            <button class="btn-operator" onclick="append(' permute ')">nPr</button>
+            <button class="btn-operator" onclick="unaryFunc('math.factorial(')">x!</button>
+            <button class="btn-number btn-zero" onclick="append('0')">0</button>
+            <button class="btn-number" onclick="append('.')">.</button>
+            <button class="btn-equal" onclick="calculate()">=</button>
+        </div>
+    </div>
+
+    <script>
+        let display = document.getElementById('display');
+        let currentExpression = '';
+        let memoryValue = 0; // Stored in the frontend for simplicity
+
+        // --- Core Display Functions ---
+
+        function updateDisplay() {
+            display.value = currentExpression;
+        }
+
+        function append(value) {
+            currentExpression += value;
+            updateDisplay();
+        }
+
+        function clearAll() {
+            currentExpression = '';
+            updateDisplay();
+        }
+
+        function clearEntry() {
+            currentExpression = currentExpression.slice(0, -1);
+            updateDisplay();
+        }
+        
+        function toggleSign() {
+            if (currentExpression.startsWith('-')) {
+                currentExpression = currentExpression.substring(1);
+            } else if (currentExpression.length > 0) {
+                currentExpression = '-' + currentExpression;
+            }
+            updateDisplay();
+        }
+
+        // --- Unary Functions (e.g., sqrt, sinh, log) ---
+        function unaryFunc(funcName) {
+            if (currentExpression !== '') {
+                let value = currentExpression;
+                currentExpression = `${funcName}${value})`;
+                calculate();
+            } else {
+                append(funcName);
+            }
+        }
+
+        // --- Trig Functions (Input in Degrees) ---
+        function unaryRadFunc(funcName) {
+            if (currentExpression !== '') {
+                let value = currentExpression;
+                // Expression sent to Flask: sin(math.radians(value))
+                currentExpression = `math.${funcName}(math.radians(${value}))`;
+                calculate();
+            } else {
+                // If no value, just append the function name, expecting the user to input the argument
+                append(`math.${funcName}(`);
+            }
+        }
+
+        // --- Inverse Trig Functions (Output in Degrees) ---
+        function unaryDegFunc(funcName) {
+            if (currentExpression !== '') {
+                let value = currentExpression;
+                // Expression sent to Flask: math.degrees(math.asin(value))
+                currentExpression = `math.degrees(math.${funcName}(${value}))`;
+                calculate();
+            } else {
+                append(`math.degrees(math.${funcName}(`);
+            }
+        }
+
+        // --- Memory Functions (Uses calculate() to get a result before storing) ---
+        async function memory(action) {
+            if (action === 'MC') {
+                memoryValue = 0;
+                display.value = 'M cleared';
+                currentExpression = '';
+                return;
+            } else if (action === 'MR') {
+                currentExpression = String(memoryValue);
+                updateDisplay();
+                return;
+            } 
+            
+            // For M+ and M-
+            if (currentExpression === '') return;
+
+            try {
+                const response = await fetch('/calculate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ expression: currentExpression.replace('^', '**') })
+                });
+                const data = await response.json();
+                let result = parseFloat(data.result);
+
+                if (!isNaN(result)) {
+                    if (action === 'M+') {
+                        memoryValue += result;
+                    } else if (action === 'M-') {
+                        memoryValue -= result;
+                    }
+                    display.value = `M: ${memoryValue.toFixed(4)}`;
+                    currentExpression = '';
+                } else {
+                    display.value = 'M Error';
+                }
+            } catch (error) {
+                display.value = 'M-Comm Error';
+            }
+        }
+
+        // --- Calculate Function (Communicates with Flask) ---
+        async function calculate() {
+            if (currentExpression === '') return;
+
+            // Simple replacement for exponentiation before sending to Flask
+            let expressionToSend = currentExpression.replace('^', '**');
+
+            try {
+                const response = await fetch('/calculate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ expression: expressionToSend })
+                });
+
+                const data = await response.json();
+                
+                if (data.result && data.result.startsWith("Error:")) {
+                    currentExpression = '';
+                    display.value = data.result;
+                } else {
+                    currentExpression = data.result;
+                    updateDisplay();
+                }
+
+            } catch (error) {
+                currentExpression = '';
+                display.value = 'Comm Error';
+            }
+        }
+    </script>
+</body>
+</html>
